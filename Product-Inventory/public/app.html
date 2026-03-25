@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventário</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="layout">
+    <!-- SIDEBAR -->
+    <aside id="sidebar">
+      <div class="sidebar-logo">
+        <span>📦</span>
+        <div>
+          <strong>Inventário</strong>
+          <small id="company-name">Gestão de Estoque</small>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav">
+        <a href="#" class="nav-item active" data-section="dashboard">
+          <span class="nav-icon">🏠</span> Dashboard
+        </a>
+        <a href="#" class="nav-item" data-section="products">
+          <span class="nav-icon">📦</span> Produtos
+        </a>
+        <a href="#" class="nav-item" data-section="categories">
+          <span class="nav-icon">🗂️</span> Categorias
+        </a>
+        <a href="#" class="nav-item admin-only" data-section="users" style="display:none">
+          <span class="nav-icon">👤</span> Usuários
+        </a>
+        <a href="#" class="nav-item admin-only" data-section="teams" style="display:none">
+          <span class="nav-icon">👥</span> Equipes
+        </a>
+        <a href="#" class="nav-item admin-only" data-section="settings" style="display:none">
+          <span class="nav-icon">⚙️</span> Configurações
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="user-details">
+            <span id="user-name">Usuário</span>
+            <small id="user-role-label">—</small>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logout()" title="Sair">⏻</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content">
+      <!-- DASHBOARD -->
+      <section id="section-dashboard" class="section active">
+        <div class="page-header"><h2>Dashboard</h2></div>
+        <div class="stats-grid" id="dash-stats"></div>
+
+        <div class="dash-row mt-24">
+          <!-- Donut chart -->
+          <div class="card dash-chart-card">
+            <div class="card-header"><h3>Distribuição de Produtos</h3></div>
+            <div class="chart-wrap">
+              <canvas id="dash-donut-chart"></canvas>
+              <div id="dash-chart-legend" class="chart-legend"></div>
+            </div>
+          </div>
+
+          <!-- Low stock panel -->
+          <div class="card dash-lowstock-card">
+            <div class="card-header"><h3>⚠️ Estoque Baixo</h3></div>
+            <div id="dash-lowstock-list" class="lowstock-list"></div>
+          </div>
+        </div>
+
+        <div class="card mt-24">
+          <div class="card-header">
+            <h3>Resumo por Categoria</h3>
+          </div>
+          <table>
+            <thead><tr><th>Categoria</th><th>Produtos</th><th>Ativos</th><th>Inativos</th><th>Valor Total</th><th></th></tr></thead>
+            <tbody id="dash-categories-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section id="section-products" class="section">
+        <div class="page-header">
+          <h2>Produtos</h2>
+          <button class="btn btn-primary editor-action" onclick="openProductModal()" style="display:none">+ Novo Produto</button>
+        </div>
+
+        <div class="prod-mini-stats" id="prod-mini-stats"></div>
+
+        <div class="filters-bar">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="prod-search" placeholder="Buscar por nome, código..." oninput="loadProducts()" />
+          </div>
+          <select id="prod-cat-filter" onchange="onCategoryFilterChange()">
+            <option value="all">Todas as categorias</option>
+          </select>
+          <select id="prod-subcat-filter" onchange="loadProducts()" style="display:none">
+            <option value="all">Todas as subcategorias</option>
+          </select>
+          <select id="prod-status-filter" onchange="loadProducts()">
+            <option value="all">Todos os status</option>
+            <option value="active">Ativo</option>
+            <option value="inactive">Inativo</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Nome</th>
+                <th>Categoria</th>
+                <th>Preço</th>
+                <th>Qtd.</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CATEGORIES -->
+      <section id="section-categories" class="section">
+        <div class="page-header">
+          <h2>Categorias</h2>
+          <button class="btn btn-primary editor-action" onclick="openCategoryModal()" style="display:none">+ Nova Categoria</button>
+        </div>
+        <div id="categories-tree" class="categories-tree"></div>
+      </section>
+
+      <!-- USERS -->
+      <section id="section-users" class="section">
+        <div class="page-header">
+          <h2>Usuários</h2>
+          <button class="btn btn-primary" onclick="openUserModal()">+ Novo Usuário</button>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Equipe</th><th>Ações</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TEAMS -->
+      <section id="section-teams" class="section">
+        <div class="page-header">
+          <h2>Equipes</h2>
+          <button class="btn btn-primary" onclick="openTeamModal()">+ Nova Equipe</button>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Nome</th><th>Perfil padrão</th><th>Membros</th><th>Ações</th></tr></thead>
+            <tbody id="teams-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="section-settings" class="section">
+        <div class="page-header"><h2>Configurações</h2></div>
+        <div class="card" style="max-width:520px">
+          <form id="settings-form" onsubmit="saveSettings(event)">
+            <div class="card-header"><h3>Geral</h3></div>
+            <div class="form-group">
+              <label>Nome da Empresa</label>
+              <input type="text" id="set-company" placeholder="Nome da empresa" />
+            </div>
+            <div class="form-group">
+              <label>Símbolo de Moeda</label>
+              <input type="text" id="set-currency" placeholder="R$" maxlength="5" />
+            </div>
+            <div class="form-group">
+              <label>Estoque mínimo (alerta de baixo estoque)</label>
+              <input type="number" id="set-min-stock" min="0" placeholder="5" />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Salvar Configurações</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Product -->
+  <div class="modal-overlay" id="modal-product" onclick="closeModal('modal-product', event)">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modal-product-title">Novo Produto</h2>
+        <button class="modal-close" onclick="closeModal('modal-product')">&times;</button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)">
+        <input type="hidden" id="p-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>Código *</label>
+            <input type="text" id="p-code" required placeholder="Ex: ELE001" />
+          </div>
+          <div class="form-group">
+            <label>Status *</label>
+            <select id="p-status" required>
+              <option value="active">Ativo</option>
+              <option value="inactive">Inativo</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nome do produto *</label>
+          <input type="text" id="p-name" required placeholder="Ex: Laptop Pro 15&quot;" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Categoria *</label>
+            <select id="p-category" required onchange="onModalCategoryChange()">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Preço *</label>
+            <input type="number" id="p-price" required min="0" step="0.01" placeholder="0,00" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantidade inicial *</label>
+            <input type="number" id="p-quantity" required min="0" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label>Unidade</label>
+            <select id="p-unit">
+              <option>unidade</option>
+              <option>pacote</option>
+              <option>caixa</option>
+              <option>resma</option>
+              <option>kg</option>
+              <option>litro</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Descrição *</label>
+          <textarea id="p-description" required rows="3" placeholder="Descreva o produto..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-product')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="p-save-btn">Salvar Produto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Stock Adjust -->
+  <div class="modal-overlay" id="modal-stock" onclick="closeModal('modal-stock', event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Ajuste de Estoque</h2>
+        <button class="modal-close" onclick="closeModal('modal-stock')">&times;</button>
+      </div>
+      <form id="stock-form" onsubmit="saveStockAdjust(event)">
+        <input type="hidden" id="s-product-id" />
+        <p id="s-product-name" class="stock-product-name"></p>
+        <div class="stock-current">
+          Estoque atual: <strong id="s-current-qty">—</strong>
+        </div>
+        <div class="form-group">
+          <label>Tipo de movimentação *</label>
+          <select id="s-type" required>
+            <option value="in">Entrada</option>
+            <option value="out">Saída</option>
+            <option value="adjustment">Ajuste direto</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantidade *</label>
+          <input type="number" id="s-quantity" required min="0" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Data do ajuste *</label>
+          <input type="datetime-local" id="s-date" required />
+        </div>
+        <div class="form-group">
+          <label>Observações</label>
+          <input type="text" id="s-notes" placeholder="Ex: Compra fornecedor X" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-stock')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Stock History -->
+  <div class="modal-overlay" id="modal-history" onclick="closeModal('modal-history', event)">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2>Histórico de Estoque</h2>
+          <p id="history-product-name" class="stock-product-name"></p>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-history')">&times;</button>
+      </div>
+      <div class="history-summary" id="history-summary"></div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th>Quantidade</th>
+              <th>Estoque após</th>
+              <th>Usuário</th>
+              <th>Observações</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="6" class="history-empty">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-history')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Category -->
+  <div class="modal-overlay" id="modal-category" onclick="closeModal('modal-category', event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-category-title">Nova Categoria</h2>
+        <button class="modal-close" onclick="closeModal('modal-category')">&times;</button>
+      </div>
+      <form id="category-form" onsubmit="saveCategory(event)">
+        <input type="hidden" id="c-id" />
+        <div class="form-group">
+          <label>Categoria pai</label>
+          <select id="c-parent">
+            <option value="">Nenhuma (categoria raiz)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="c-name" required placeholder="Nome da categoria" />
+        </div>
+        <div class="form-group">
+          <label>Descrição</label>
+          <input type="text" id="c-description" placeholder="Descrição opcional" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-category')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="c-save-btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: User -->
+  <div class="modal-overlay" id="modal-user" onclick="closeModal('modal-user', event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-user-title">Novo Usuário</h2>
+        <button class="modal-close" onclick="closeModal('modal-user')">&times;</button>
+      </div>
+      <form id="user-form" onsubmit="saveUser(event)">
+        <input type="hidden" id="u-id" />
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="u-name" required placeholder="Nome completo" />
+        </div>
+        <div class="form-group">
+          <label>E-mail *</label>
+          <input type="email" id="u-email" required placeholder="email@exemplo.com" />
+        </div>
+        <div class="form-group">
+          <label>Senha *</label>
+          <input type="password" id="u-password" placeholder="Senha" />
+          <small id="u-password-hint" style="color:#718096">Deixe em branco para manter a senha atual</small>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Equipe *</label>
+            <select id="u-team" required onchange="onTeamChange()">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Perfil *</label>
+            <select id="u-role" required>
+              <option value="admin">Admin</option>
+              <option value="editor">Editor</option>
+              <option value="viewer">Visualizador</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-user')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="u-save-btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Team -->
+  <div class="modal-overlay" id="modal-team" onclick="closeModal('modal-team', event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-team-title">Nova Equipe</h2>
+        <button class="modal-close" onclick="closeModal('modal-team')">&times;</button>
+      </div>
+      <form id="team-form" onsubmit="saveTeam(event)">
+        <input type="hidden" id="t-id" />
+        <div class="form-group">
+          <label>Nome da equipe *</label>
+          <input type="text" id="t-name" required placeholder="Ex: Equipe Comercial" />
+        </div>
+        <div class="form-group">
+          <label>Perfil padrão *</label>
+          <select id="t-role" required>
+            <option value="admin">Admin — acesso total</option>
+            <option value="editor">Editor — edita produtos e categorias</option>
+            <option value="viewer">Visualizador — somente visualização</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-team')">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="t-save-btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
